@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 
 SCEN = sys.argv[1] if len(sys.argv) > 1 else 'p2p'
 ONLY = sys.argv[2] if len(sys.argv) > 2 else 'all'
+ONLY2 = sys.argv[3] if len(sys.argv) > 3 else ''
 CFG = {
     'p2p':   {'p2p': True,  'lat': [80, 180], 'rlat': [300, 450], 'loss': 0.0},
     'relay': {'p2p': False, 'lat': [80, 180], 'rlat': [250, 400], 'loss': 0.10},
@@ -129,7 +130,7 @@ async def recipe_flow(A, slot, lv, rid):
 async def extras(A, slot):
     # kitchen 0 is running (burger diner)
     print(' extra actions', flush=True)
-    await H.evaluate("()=>{const G=window.__k.G;G.orders=[];for(const t of G.tiles){if(t.t==='plates')t.n=3;if(t.t==='counter'&&t.item&&t.item.k!=='ext')t.item=null}}")
+    await H.evaluate("()=>{const G=window.__k.G;G.orders=[];for(const t of G.tiles){t.fire=0;const hd=window.__k.holderOf(t);if(hd&&hd.item&&hd.item.burnt)hd.item=null;if(t.t==='plates')t.n=3;if(t.t==='counter'&&t.item&&t.item.k!=='ext')t.item=null}}")
     await converge('extras setup')
     bun = await q(A, "T.find(t=>t.t==='crate'&&t.ing==='bun')[0]")
     tom = await q(A, "T.find(t=>t.t==='crate'&&t.ing==='tomato')[0]")
@@ -225,6 +226,65 @@ async def extras(A, slot):
         ok(abs(hx - cx) < .3 and abs(hy - cy) < .3, f'host and joiner agree where the joiner is ({hx:.2f},{hy:.2f}) vs ({cx:.2f},{cy:.2f})')
 
 
+async def fire_tests(lv):
+    """Real fires: burnt food left on the heat catches fire. Put it out, make sure it stays out, clean up."""
+    print(f' fire tests (kitchen {lv})', flush=True)
+    A, slot = C, 1
+    await H.evaluate("()=>{const G=window.__k.G;G.orders=[];for(const t of G.tiles){t.fire=0;if(t.t==='counter'&&t.item&&t.item.k!=='ext')t.item=null}}")
+    await converge('fire setup')
+    kind = await q(H, "window.__k.LV.cook[0]")
+    stn = await q(H, f"T.find(t=>t.t==='cook'&&t.kind==='{kind}')[0]")
+    ing = await q(H, f"Object.keys(window.__k.LV.ings).find(k=>window.__k.LV.ings[k].steps.includes('{kind}'))")
+    s_done = await q(H, f"window.__k.LV.ings['{ing}'].steps.length")
+    await H.evaluate(f"()=>{{const K=window.__k,t=T.ti({stn}),it={{k:'ing',id:'{ing}',s:{s_done},burnt:true}};if(K.MOV['{kind}'])t.item={{k:'vessel',kind:'{kind}',item:it,prog:0,done:0,bt:0,warn:0}};else{{t.item=it;t.bt=0}}}}")
+    await wait_until(H, f"T.ti({stn}).fire>0", 10, f'burnt {ing} on the {kind} catches fire')
+    await converge('fire visible to both')
+    ext = await q(A, "T.find(t=>t.item&&t.item.k==='ext')[0]")
+    await act(A, f"T.goTo({ext});T.grab()", 'pick extinguisher', f"T.pl({slot}).hold&&T.pl({slot}).hold.k==='ext'")
+    await act(A, f"T.goTo({stn});T.use();T.use();T.use()", 'spray x3', f"T.ti({stn}).fire===0")
+    await asyncio.sleep(3)
+    ok(await q(H, f"T.ti({stn}).fire===0"), f'{kind} fire stays out for 3 s with the burnt food still there')
+    ok(await q(C, f"T.ti({stn}).fire===0"), f'joiner also sees the {kind} fire stay out')
+    spot = await q(A, "T.free('counter')")
+    await act(A, f"T.goTo({spot});T.grab()", 'put extinguisher down', f"!T.pl({slot}).hold")
+    trash = await q(A, "T.find(t=>t.t==='trash')[0]")
+    mov = await q(H, f"!!window.__k.MOV['{kind}']")
+    if mov:
+        await act(A, f"T.goTo({stn});T.grab()", f'lift burnt {kind}', f"T.pl({slot}).hold&&T.pl({slot}).hold.k==='vessel'&&T.pl({slot}).hold.item.burnt")
+        await act(A, f"T.goTo({trash});T.grab()", f'empty burnt {kind} into trash', f"T.pl({slot}).hold.k==='vessel'&&!T.pl({slot}).hold.item")
+        await act(A, f"T.goTo({stn});T.grab()", f'put {kind} back', f"T.ti({stn}).item&&T.ti({stn}).item.k==='vessel'&&!T.ti({stn}).item.item")
+    else:
+        await act(A, f"T.goTo({stn});T.grab()", 'pick up burnt food', f"T.pl({slot}).hold&&T.pl({slot}).hold.burnt&&!T.ti({stn}).item")
+        await act(A, f"T.goTo({trash});T.grab()", 'trash burnt food', f"!T.pl({slot}).hold")
+    await asyncio.sleep(6)
+    ok(await q(H, f"T.ti({stn}).fire===0"), f'no new fire after cleaning the {kind}')
+    # left alone after putting it out: it may relight, but only after a grace period, and can be put out again
+    await H.evaluate(f"()=>{{const K=window.__k,t=T.ti({stn}),it={{k:'ing',id:'{ing}',s:{s_done},burnt:true}};if(K.MOV['{kind}'])t.item.item=it;else{{t.item=it}}if(K.holderOf(t))K.holderOf(t).bt=0}}")
+    await wait_until(H, f"T.ti({stn}).fire>0", 10, 'second fire starts')
+    await act(A, f"T.goTo({spot});T.grab()", 'pick extinguisher again', f"T.pl({slot}).hold&&T.pl({slot}).hold.k==='ext'")
+    await act(A, f"T.goTo({stn});T.use();T.use();T.use()", 'spray x3 again', f"T.ti({stn}).fire===0")
+    await asyncio.sleep(3)
+    ok(await q(H, f"T.ti({stn}).fire===0"), 'second fire also stays out for 3 s')
+    # spreading fire: two neighbouring tiles burning, both can be put out
+    nb = await q(H, f"(()=>{{const t=T.ti({stn});return [[1,0],[-1,0]].map(([a])=>window.__k.G.grid[t.y][t.x+a]).find(n=>n&&n.t!=='floor'&&n.t!=='wall'&&n.t!=='serve').i}})()")
+    await H.evaluate(f"()=>{{const K=window.__k;K.ignite(T.ti({nb}))}}")
+    await converge('neighbour fire')
+    await act(A, f"T.goTo({nb});T.use();T.use();T.use()", 'spray neighbour fire', f"T.ti({nb}).fire===0")
+    await act(A, f"T.goTo({stn});T.use();T.use();T.use();T.use()", 'spray original again', f"T.ti({stn}).fire===0")
+    await asyncio.sleep(3)
+    ok(await q(H, f"T.ti({nb}).fire===0&&T.ti({stn}).fire===0"), 'both fires stay out')
+    await act(A, f"T.goTo({ext});T.grab()", 'put extinguisher back where it was', f"!T.pl({slot}).hold&&T.ti({ext}).item&&T.ti({ext}).item.k==='ext'")
+    if mov:
+        await act(A, f"T.goTo({stn});T.grab()", f'lift burnt {kind} again', f"T.pl({slot}).hold&&T.pl({slot}).hold.k==='vessel'")
+        await act(A, f"T.goTo({trash});T.grab()", f'empty it', f"!T.pl({slot}).hold.item")
+        await act(A, f"T.goTo({stn});T.grab()", f'put {kind} back again', f"!T.pl({slot}).hold&&!T.ti({stn}).item.item")
+    else:
+        await act(A, f"T.goTo({stn});T.grab()", 'pick up burnt food again', f"T.pl({slot}).hold&&T.pl({slot}).hold.burnt")
+        await act(A, f"T.goTo({trash});T.grab()", 'trash it', f"!T.pl({slot}).hold")
+    await asyncio.sleep(5)
+    ok(await q(H, "window.__k.G.tiles.every(t=>!(t.fire>0))"), 'kitchen has no fires after cleanup')
+
+
 async def hiccups():
     print(' connection hiccups', flush=True)
     tom = await q(C, "T.find(t=>t.t==='crate'&&t.ing==='tomato')[0]")
@@ -279,8 +339,12 @@ async def main():
             await start_round(lv)
             nr = await q(H, "window.__k.LV.recipes.length")
             print(f' kitchen {lv} ({await q(H, "window.__k.LV.n")}): {nr} recipes, joiner cooking', flush=True)
-            for rid in range(nr):
-                await recipe_flow(C, 1, lv, rid)
+            if ONLY2 != 'fire':
+                for rid in range(nr):
+                    await recipe_flow(C, 1, lv, rid)
+            await fire_tests(lv)
+            if ONLY2 == 'fire':
+                continue
             if lv == 0:
                 await extras(C, 1)
                 print(' host cooking a recipe', flush=True)

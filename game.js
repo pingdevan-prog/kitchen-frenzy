@@ -62,7 +62,7 @@ const COLS=15,ROWS=8;
 const PC=[{c:'#3b8cff',d:'#1f5fc2',n:'Blue',skin:'#f6c89f',hair:'#4a2e1f'},{c:'#ff4f8b',d:'#c22a62',n:'Pink',skin:'#c98a5e',hair:'#1d1412'},{c:'#2fc46a',d:'#1d8a49',n:'Green',skin:'#ffdcb8',hair:'#c7782f'},{c:'#ff9a1f',d:'#c46a00',n:'Orange',skin:'#8d5a3b',hair:'#120c0a'}];
 
 /* ================= state ================= */
-const BUILD='8';
+const BUILD='9';
 const S={screen:'menu',mode:'coop',lv:0,muted:false,bookFrom:'levels',online:false};
 let G=null,LV=LEVELS[0],M=modeCfg('coop',2);
 let W=0,H=0,DPR=1,rotated=false;
@@ -282,7 +282,7 @@ function throwIt(p){G.proj.push({x:p.x+p.fx*.35,y:p.y+p.fy*.35,vx:p.fx,vy:p.fy,i
 function spray(p){
  p.sprayT=.35;sfx('spray');
  for(const t of G.tiles){if(!(t.fire>0))continue;const dx=t.x+.5-p.x,dy=t.y+.5-p.y,d=Math.hypot(dx,dy);if(d>2.7)continue;if((dx*p.fx+dy*p.fy)/(d||1)<.5)continue;
-  t.fire=Math.max(0,t.fire-.4);if(t.fire<=0){t.fire=0;t.spread=0;float(t.x+.5,t.y,'Out!','#bfe9ff')}}
+  t.fire=Math.max(0,t.fire-.4);if(t.fire<=0){t.fire=0;t.spread=0;const hd=holderOf(t);if(hd)hd.bt=-6;if(t.item&&t.item.k==='vessel')t.item.bt=-6;float(t.x+.5,t.y,'Out!','#bfe9ff')}}
 }
 function ignite(t){
  if(!t||t.fire>0||t.t==='floor'||t.t==='wall'||t.t==='serve')return;
