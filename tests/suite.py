@@ -367,7 +367,7 @@ async def main():
         await wait_until(C, "!!(window.__k.NET.joined)", 30, 'joiner joins')
         print(f'[{SCEN}] joined via', await q(C, "window.__k.NET.via"), flush=True)
         t0 = time.time()
-        kitchens = range(6) if ONLY == 'all' else [int(ONLY)]
+        kitchens = range(await q(H, 'window.__k.LEVELS.length')) if ONLY == 'all' else [int(ONLY)]
         for lv in kitchens:
             await start_round(lv)
             nr = await q(H, "window.__k.LV.recipes.length")

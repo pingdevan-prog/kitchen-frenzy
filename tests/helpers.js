@@ -7,10 +7,11 @@ window.T={
  adj(t){const G=T.K().G;for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]]){const x=t.x+dx,y=t.y+dy;if(x<0||y<0||x>=15||y>=8)continue;const n=G.grid[y][x];if(n.t==='floor'&&!G.players.some(q=>q.li!==0&&Math.hypot(q.x-(x+.5),q.y-(y+.5))<.8))return{x:x+.5,y:y+.5,fx:-dx,fy:-dy}}return null},
  goTo(i){const a=T.adj(T.ti(i));if(!a)throw new Error('no floor next to tile '+i);T.at(a.x,a.y,a.fx,a.fy)},
  at(x,y,fx,fy){const p=T.me();p.x=x;p.y=y;p.fx=fx;p.fy=fy;p.moving=false;p.safe=[x,y]},
+ tryGoTo(i){const a=T.adj(T.ti(i));if(!a)return false;T.at(a.x,a.y,a.fx,a.fy);return true},
  grab(){T.K().press(0)},use(){T.K().useBtn(0)},dash(){T.K().dash(0)},
  norm(it){if(!it)return null;if(it.k==='vessel')return{k:'v',kind:it.kind,item:T.norm(it.item)};if(it.k==='ing')return[it.id,it.s|0,it.burnt?1:0];if(it.k==='plate')return{k:'p',i:[...it.items].sort()};return{k:it.k,n:it.n|0}},
  sig(){const G=T.K().G;if(!G)return 'nogame';return JSON.stringify({p:G.players.map(p=>JSON.stringify([p.slot,T.norm(p.hold)])).sort(),t:G.tiles.filter(t=>t.t!=='floor'&&t.t!=='wall').map(t=>[t.i,T.norm(t.item),t.n|0,(t.t==='chop'||t.t==='sink')?Math.round(t.prog*100):0,t.fire>0?1:0]),f:G.floor.map(f=>JSON.stringify(T.norm(f.item))).sort(),sc:G.score})},
  settled(){const K=T.K();if(!K.G)return false;if(K.NET.role!=='client')return K.G.proj.length===0;return K.NET.outbox.length===0&&K.G.proj.length===0&&K.NET.pend.tiles.size===0},
- free(kind){const K=T.K(),G=K.G;return T.find(t=>{if(t.side!==0)return false;if(kind==='counter')return t.t==='counter'&&!t.item&&!!T.adj(t);if(kind==='chop')return t.t==='chop'&&!t.item;return false})[0]},
- station(k){const K=T.K();return T.find(t=>t.t==='cook'&&t.kind===k&&(K.MOV[k]?(t.item&&t.item.k==='vessel'&&!t.item.item):!t.item))[0]},
+ free(kind){const K=T.K(),G=K.G,sd=T.me()?T.me().side:0;return T.find(t=>{if(t.side!==sd)return false;if(kind==='counter')return t.t==='counter'&&!t.item&&!!T.adj(t);if(kind==='chop')return t.t==='chop'&&!t.item;return false})[0]},
+ station(k){const K=T.K(),sd=T.me()?T.me().side:0;return T.find(t=>t.side===sd&&t.t==='cook'&&t.kind===k&&(K.MOV[k]?(t.item&&t.item.k==='vessel'&&!t.item.item):!t.item))[0]},
 };

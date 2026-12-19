@@ -11,7 +11,7 @@ An Overcooked-style cooking game that runs in the browser on phones and computer
 
 ## Kitchens
 
-Burger Diner, Sushi Bar, Taqueria, Pizzeria, Noodle House and Curry House: 33 recipes cooked on grills, pans, pots, fryers, pizza ovens and steamers.
+Burger Diner, Sushi Bar, Taqueria, Pizzeria, Noodle House, Curry House, Paris Bistro, Seoul BBQ and Greek Taverna: 49 recipes cooked on grills, pans, pots, fryers, ovens and steamers.
 
 ## Controls
 

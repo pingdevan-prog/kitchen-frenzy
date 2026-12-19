@@ -46,7 +46,22 @@ const LEVELS=[
   th:{bg:'#1f2f3a',fl:['#f2ead6','#9fd4c6'],pat:'diamond',top:'#eaa23a',front:'#a8650f',trim:'#7c3a22',ct:'tiles'},
   ings:{rice:I('Rice',['@rice','🍚'],['pot']),chicken:I('Chicken',['🍗'],['chop','pot']),onion:I('Onion',['🧅'],['chop']),naan:I('Naan',['@dough','🫓'],['oven']),chickpeas:I('Chickpeas',['🫘'],['pot']),garlic:I('Garlic',['🧄'],['chop'])},
   crates:['rice','chicken','onion','naan','chickpeas','garlic'],cook:['pot','pot','pot','oven'],
-  recipes:[R('Chicken curry','🍛',['rice','chicken','onion']),R('Chana masala','🍛',['rice','chickpeas','onion']),R('Chicken tikka','🍢',['naan','chicken']),R('Garlic naan','🫓',['naan','garlic']),R('Veg curry','🥘',['chickpeas','onion','garlic'])]}
+  recipes:[R('Chicken curry','🍛',['rice','chicken','onion']),R('Chana masala','🍛',['rice','chickpeas','onion']),R('Chicken tikka','🍢',['naan','chicken']),R('Garlic naan','🫓',['naan','garlic']),R('Veg curry','🥘',['chickpeas','onion','garlic'])]},
+ {n:'Paris Bistro',cu:'French',e:'🥐',c:'#6f8fd6',
+  th:{bg:'#18202e',fl:['#efe6d6','#d8c6a4'],pat:'',top:'#f2eee6',front:'#24467a',trim:'#c9a24a',ct:'marble'},
+  ings:{egg:I('Egg',['🥚','🍳'],['pan']),cheese:I('Cheese',['🧀'],['chop']),ham:I('Ham',['🍖'],['chop']),mushroom:I('Mushroom',['🍄'],['chop','pan']),batter:I('Batter',['@batter','@crepe'],['pan']),croissant:I('Croissant',['@dough','🥐'],['oven'])},
+  crates:['egg','cheese','ham','mushroom','batter','croissant'],cook:['pan','pan','oven','oven'],
+  recipes:[R('Cheese omelette','🍳',['egg','cheese']),R('Mushroom omelette','🍳',['egg','mushroom','cheese']),R('Ham crêpe','🥞',['batter','ham','cheese']),R('Mushroom crêpe','🥞',['batter','mushroom','cheese']),R('Croissant','🥐',['croissant']),R('Ham croissant','🥐',['croissant','ham','cheese'])]},
+ {n:'Seoul BBQ',cu:'Korean',e:'🥩',c:'#e2553f',
+  th:{bg:'#121417',fl:['#6b4a33','#5f412c'],pat:'stone',top:'#e8e3da',front:'#2b2f36',trim:'#d93a2b',ct:'laminate'},
+  ings:{rice:I('Rice',['@rice','🍚'],['pot']),beef:I('Beef',['🥩'],['chop','grill']),carrot:I('Carrot',['🥕'],['chop']),egg:I('Egg',['🥚','🍳'],['pan']),cabbage:I('Cabbage',['🥬'],['chop']),noodles:I('Noodles',['@noodles','🍜'],['pot'])},
+  crates:['rice','beef','carrot','egg','cabbage','noodles'],cook:['grill','pot','pot','pan'],
+  recipes:[R('Bulgogi bowl','🍚',['rice','beef']),R('Bibimbap','🥘',['rice','beef','carrot','egg']),R('Japchae','🍜',['noodles','carrot','beef']),R('BBQ plate','🍖',['beef','cabbage']),R('Egg rice','🍳',['rice','egg'])]},
+ {n:'Greek Taverna',cu:'Mediterranean',e:'🥙',c:'#3f8fd9',
+  th:{bg:'#0f3157',fl:['#f4f6f8','#cfe2f1'],pat:'diamond',top:'#fbfbf8',front:'#1f5fa8',trim:'#e7c35a',ct:'marble'},
+  ings:{pita:I('Pita',['@dough','🫓'],['oven']),chicken:I('Chicken',['🍗'],['chop','grill']),tomato:I('Tomato',['🍅'],['chop']),cucumber:I('Cucumber',['🥒'],['chop']),onion:I('Onion',['🧅'],['chop']),falafel:I('Falafel',['@falafel','🧆'],['fryer'])},
+  crates:['pita','chicken','tomato','cucumber','onion','falafel'],cook:['grill','grill','oven','fryer'],
+  recipes:[R('Chicken gyro','🥙',['pita','chicken','tomato','onion']),R('Falafel wrap','🌯',['pita','falafel','tomato']),R('Greek salad','🥗',['tomato','cucumber','onion']),R('Souvlaki','🍢',['chicken','onion']),R('Falafel plate','🧆',['falafel','cucumber'])]}
 ];
 LEVELS.forEach(lv=>lv.recipes.forEach(r=>{let w=10;r.items.forEach(id=>{w+=4;lv.ings[id].steps.forEach(st=>{w+=st==='chop'?CHOP+1.5:STA[st].t+1.5})});r.work=w;r.pts=Math.round((8+w*1.1)/5)*5}));
 
@@ -62,7 +77,7 @@ const COLS=15,ROWS=8;
 const PC=[{c:'#3b8cff',d:'#1f5fc2',n:'Blue',skin:'#f6c89f',hair:'#4a2e1f'},{c:'#ff4f8b',d:'#c22a62',n:'Pink',skin:'#c98a5e',hair:'#1d1412'},{c:'#2fc46a',d:'#1d8a49',n:'Green',skin:'#ffdcb8',hair:'#c7782f'},{c:'#ff9a1f',d:'#c46a00',n:'Orange',skin:'#8d5a3b',hair:'#120c0a'}];
 
 /* ================= state ================= */
-const BUILD='10';
+const BUILD='11';
 const S={screen:'menu',mode:'coop',lv:0,muted:false,bookFrom:'levels',online:false};
 let G=null,LV=LEVELS[0],M=modeCfg('coop',2);
 let W=0,H=0,DPR=1,rotated=false;
@@ -421,17 +436,29 @@ function moveLocal(p,dt){
  if(!onFloor(p.x,p.y)){const s=p.safe||spawnPos(0,p.team,1);p.x=s[0];p.y=s[1]}
  if(p.dashT>0){p.dashT-=dt;if(v.m>.2){p.fx=v.x/v.m;p.fy=v.y/v.m}stepMove(p,p.fx*11*dt,p.fy*11*dt);p.moving=true;p.walk+=dt*2}
  else{p.moving=v.m>.2;if(p.moving){p.fx=v.x/v.m;p.fy=v.y/v.m;stepMove(p,p.fx*3.6*v.m*dt,p.fy*3.6*v.m*dt);p.walk+=dt*v.m}}
- for(const q of G.players){if(q===p)continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<.66&&d>1e-4)stepMove(p,dx/d*(.66-d)*.6,dy/d*(.66-d)*.6)}
+ for(const q of G.players){if(q===p||(S.online&&q.li<0&&!p.moving))continue;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy);if(d<.66&&d>1e-4)stepMove(p,dx/d*(.66-d)*.6,dy/d*(.66-d)*.6)}
  if(onFloor(p.x,p.y))p.safe=[p.x,p.y];
 }
-const DELAY=()=>(NET.via==='relay'||(NET.role==='host'&&hasRelay()))?170:110;
-function pushSample(p,ts,x,y){if(!Number.isFinite(ts))return;const lag=performance.now()-ts;p.lag=p.lag==null?lag:p.lag*.92+lag*.08;(p.buf||(p.buf=[])).push([ts,x,y]);if(p.buf.length>40)p.buf.shift()}
+// Remote chefs are drawn slightly in the past, between two known positions, so late or bunched-up network messages never make them jump.
+const SEND_INT=80;
+function pushSample(p,ts,x,y){
+ if(!Number.isFinite(ts))return;const b=p.buf||(p.buf=[]);if(b.some(s=>s[0]===ts))return;
+ const lag=performance.now()-ts,L=p.lags||(p.lags=[]);L.push(lag);if(L.length>40)L.shift();
+ const srt=[...L].sort((a,c)=>a-c);p.lagHi=srt[Math.min(srt.length-1,Math.floor(srt.length*.9))];
+ if(b.length===0&&p.actT&&ts<p.actT)return;let i=b.length;while(i>0&&b[i-1][0]>ts)i--;b.splice(i,0,[ts,x,y]);if(b.length>40)b.shift();
+}
 function interp(p,dt){
- const b=p.buf;if(!b||!b.length){p.x+=(p.tx-p.x)*Math.min(1,dt*14);p.y+=(p.ty-p.y)*Math.min(1,dt*14);return}
- const t=performance.now()-p.lag-DELAY();
- if(t<=b[0][0]){p.x=b[0][1];p.y=b[0][2];return}
- for(let i=b.length-1;i>0;i--){if(b[i-1][0]<=t){const a=b[i-1],c=b[i];if(t<c[0]){const f=(t-a[0])/((c[0]-a[0])||1);p.x=a[1]+(c[1]-a[1])*f;p.y=a[2]+(c[2]-a[2])*f;return}break}}
- const l=b[b.length-1];p.x=l[1];p.y=l[2];
+ const b=p.buf;let tx=p.tx,ty=p.ty;
+ if(b&&b.length){
+  const t=performance.now()-p.lagHi-SEND_INT;
+  if(t<=b[0][0]){tx=b[0][1];ty=b[0][2]}
+  else{let done=false;
+   for(let i=b.length-1;i>0;i--){if(b[i-1][0]<=t){const a=b[i-1],c=b[i];if(t<c[0]){const f=(t-a[0])/((c[0]-a[0])||1);tx=a[1]+(c[1]-a[1])*f;ty=a[2]+(c[2]-a[2])*f;done=true}break}}
+   if(!done){const l=b[b.length-1];tx=l[1];ty=l[2];
+    if(b.length>1&&l[0]-b[b.length-2][0]<200&&Math.hypot(l[1]-b[b.length-2][1],l[2]-b[b.length-2][2])/((l[0]-b[b.length-2][0])||1)<.012){const q=b[b.length-2],span=(l[0]-q[0])||1,ex=Math.min(t-l[0],120),nx=l[1]+(l[1]-q[1])/span*ex,ny=l[2]+(l[2]-q[2])/span*ex;if(onFloor(nx,ny)){tx=nx;ty=ny}}}}
+ }
+ const d=Math.hypot(tx-p.x,ty-p.y);
+ if(d>2.5||!onFloor(p.x,p.y)){p.x=tx;p.y=ty}else{const k=Math.min(1,dt*20);p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k}
 }
 function tickCommon(dt){
  G.anim+=dt;G.goT=Math.max(0,G.goT-dt);
@@ -519,6 +546,10 @@ function paintCustom(g,k,cx,cy,px){
   case '@crust':E(0,8,46,30,'#b86f2a');E(0,4,46,30,'#e3a24f');E(0,4,36,22,'#f6dca0');for(let i=0;i<5;i++)E((hash(i,7)-.5)*44,4+(hash(7,i)-.5)*26,4,2.5,'rgba(220,160,80,.6)');E(-18,-14,12,4,'rgba(255,255,255,.25)');break;
   case '@pasta':g.save();g.translate(cx,cy);g.rotate(-.5);for(let i=-5;i<=5;i++){g.strokeStyle=i%2?'#f1cf62':'#e2b84a';g.lineWidth=3.2*u;g.beginPath();g.moveTo(i*2.6*u,-44*u);g.lineTo(i*3.4*u,44*u);g.stroke()}
    g.fillStyle='#d8402a';rr(g,-20*u,-6*u,40*u,12*u,4*u);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.fillRect(-18*u,-4*u,36*u,3*u);g.restore();break;
+  case '@batter':E(0,22,40,10,'rgba(0,0,0,.18)');g.fillStyle=LG(-6,34,'#f3f6f8','#b9c4cc');g.beginPath();g.moveTo(cx-42*u,cy-6*u);g.quadraticCurveTo(cx-38*u,cy+34*u,cx,cy+34*u);g.quadraticCurveTo(cx+38*u,cy+34*u,cx+42*u,cy-6*u);g.closePath();g.fill();
+   E(0,-6,42,14,'#dfe6ec');E(0,-6,36,10,'#f6dd96');E(-10,-9,12,3,'rgba(255,255,255,.6)');g.strokeStyle='#8a5a2b';g.lineWidth=4*u;g.beginPath();g.moveTo(cx+14*u,cy-8*u);g.lineTo(cx+36*u,cy-36*u);g.stroke();break;
+  case '@crepe':E(0,8,46,24,'#c98b3c');E(0,5,45,23,'#f2c879');for(let i=0;i<10;i++)E((hash(i,13)-.5)*66,5+(hash(13,i)-.5)*30,5+hash(i,i)*4,2.5,'rgba(180,110,40,.5)');E(-16,-6,14,4,'rgba(255,255,255,.25)');break;
+  case '@falafel':for(const[x,y,r]of[[-16,10,18],[16,12,18],[0,-8,20]]){E(x,y+4,r,r*.8,'#5d6b2e');E(x,y,r,r*.85,'#8a9b4a');for(let i=0;i<6;i++)E(x+(hash(i,x)-.5)*r*1.3,y+(hash(y,i)-.5)*r,2.4,2.4,'#c9d68a')}break;
   case '@noodles':E(0,14,40,14,'rgba(0,0,0,.15)');g.strokeStyle='#d9b24c';g.lineWidth=4*u;for(let i=0;i<7;i++){g.beginPath();g.ellipse(cx+(hash(i,9)-.5)*26*u,cy+4*u+(hash(9,i)-.5)*14*u,(26+i*2)*u,(16+i)*u,i*.5,0,Math.PI*2);g.stroke()}
    g.strokeStyle='#f6dc86';g.lineWidth=2.4*u;for(let i=0;i<6;i++){g.beginPath();g.ellipse(cx+(hash(i,11)-.5)*24*u,cy+2*u+(hash(11,i)-.5)*12*u,(22+i*2)*u,(13+i)*u,-i*.6,0,Math.PI*2);g.stroke()}break;
  }
@@ -1139,7 +1170,7 @@ function hostRoom(){
  NET.beat=setInterval(()=>{
   if(NET.role!=='host')return;
   if(S.screen==='results'&&NET.lastEnd)broadcast(NET.lastEnd);else if(S.screen!=='play'&&S.screen!=='paused'&&S.screen!=='book')broadcast(lobbyMsg());else if(S.screen==='book'&&S.bookFrom==='lobby')broadcast(lobbyMsg());
-  const now=performance.now();for(const l of[...NET.links.values()])if(l.kind==='relay'&&now-l.last>30000)dropLink(l);
+  const now=performance.now();for(const l of[...NET.links.values()])if(now-l.last>(l.kind==='relay'?15000:12000))dropLink(l);
  },2000);
  setTimeout(()=>{if(!opened&&NET.role==='host'&&NET.code===code)netErr("Couldn't open a room. Check your connection and try again.")},12000);
 }
@@ -1175,11 +1206,11 @@ function hostData(link,d){
   for(const a of list){
    if(a.seq<=(p.seq|0))continue;p.seq=a.seq;
    if(G.over||G.count>0)continue;
-   {const nx=num(a.x,.3,COLS-.3,p.x),ny=num(a.y,.3,ROWS-.3,p.y);if(onFloor(nx,ny)){p.x=p.tx=nx;p.y=p.ty=ny}}p.fx=num(a.fx,-1,1,p.fx);p.fy=num(a.fy,-1,1,p.fy);p.buf=null;
+   {const nx=num(a.x,.3,COLS-.3,p.x),ny=num(a.y,.3,ROWS-.3,p.y);if(onFloor(nx,ny)){p.x=p.tx=nx;p.y=p.ty=ny}}p.fx=num(a.fx,-1,1,p.fx);p.fy=num(a.fy,-1,1,p.fy);p.buf=null;p.actT=performance.now()-(p.lagHi||0);
    ACTOR=p.slot;if(a.k==='use'){p.usePress=.15;use(p)}else{p.pressT=.15;grab(p)}ACTOR=null;
   }
  }
- if(d.t==='in'||d.t==='act'||d.t==='use'){{const nx=num(d.x,.3,COLS-.3,p.tx),ny=num(d.y,.3,ROWS-.3,p.ty);if(onFloor(nx,ny)){p.tx=nx;p.ty=ny}}if(d.t==='in')pushSample(p,+d.ts,p.tx,p.ty);else{p.x=p.tx;p.y=p.ty;p.buf=null}p.fx=num(d.fx,-1,1,p.fx);p.fy=num(d.fy,-1,1,p.fy);if(d.t==='in'){p.moving=!!d.m;p.dashT=d.d?.2:0;if(p.moving)p.walk+=.05}}
+ if(d.t==='in'||d.t==='act'||d.t==='use'){{const nx=num(d.x,.3,COLS-.3,p.tx),ny=num(d.y,.3,ROWS-.3,p.ty);if(onFloor(nx,ny)){p.tx=nx;p.ty=ny}}if(d.t==='in')pushSample(p,+d.ts,p.tx,p.ty);else{p.x=p.tx;p.y=p.ty;p.buf=null;p.actT=performance.now()-(p.lagHi||0)}p.fx=num(d.fx,-1,1,p.fx);p.fy=num(d.fy,-1,1,p.fy);if(d.t==='in'){p.moving=!!d.m;p.dashT=d.d?.2:0;if(p.moving)p.walk+=.05}}
  if((d.t==='act'||d.t==='use')&&!G.over&&G.count<=0){ACTOR=p.slot;if(d.t==='act'){p.pressT=.15;grab(p)}else{p.usePress=.15;use(p)}ACTOR=null}
  if(d.t==='act'||d.t==='use')p.seq=Math.max(p.seq|0,d.seq|0);
 }

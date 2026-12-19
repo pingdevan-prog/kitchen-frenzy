@@ -8,6 +8,6 @@ class Peer{constructor(id){if(typeof id!=='string')id='c'+Math.random().toString
  this.ch.onmessage=e=>{const m=e.data;if(m.k==='connect'&&m.to===this.id){if(!C.p2p)return;const c=new Conn(this,m.from,m.cid);this.emit('connection',c);setTimeout(()=>{c.open=true;c.ch.postMessage({cid:m.cid,to:m.from,k:'open'});c.emit('open')},lat())}};
  setTimeout(()=>this.emit('open',this.id),30)}
  on(e,f){(this.h[e]=this.h[e]||[]).push(f)} emit(e,...a){(this.h[e]||[]).forEach(f=>f(...a))}
- connect(id){const cid=Math.random().toString(36).slice(2);const c=new Conn(this,id,cid);setTimeout(()=>this.ch.postMessage({k:'connect',to:id,from:this.id,cid}),10);return c}
+ connect(id){const cid=Math.random().toString(36).slice(2);const c=new Conn(this,id,cid);if(C.p2p)setTimeout(()=>this.ch.postMessage({k:'connect',to:id,from:this.id,cid}),10);return c}
  destroy(){this.destroyed=true} reconnect(){}}
 window.Peer=Peer;})();
