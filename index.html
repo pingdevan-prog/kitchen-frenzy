@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kitchen Frenzy</title>
+<meta name="claude:search" content="An Overcooked-style cooking game for phones and computers. Chefs grab ingredients, chop and cook them on grills, pans, pots, fryers, pizza ovens and steamers, plate dishes and serve orders before their timers run out. Play solo, two players on one phone in co-op or versus, or online in rooms where one player creates a room code and up to three friends join. Six themed kitchens: burger diner, sushi bar, taqueria, pizzeria, noodle house and curry house.">
+<meta name="theme-color" content="#d8402a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="root">
+<canvas id="cv"></canvas>
+<button id="pz" class="pz" hidden aria-label="Pause">II</button>
+
+<section id="menu" class="ov cloth">
+  <p class="food" aria-hidden="true">🍔🍣🌮🍕🍜🍛</p>
+  <h1>Kitchen Frenzy</h1>
+  <p class="sub">Grab, chop, cook and serve dishes from six kitchens around the world, on one phone or online with friends.</p>
+  <div class="modes">
+    <button class="mode card" data-m="solo"><span class="ico">🧑‍🍳</span><b>Solo</b><span>One chef runs the kitchen</span></button>
+    <button class="mode card" data-m="coop"><span class="ico">🤝</span><b>Co-op</b><span>2 players on this phone share a kitchen</span></button>
+    <button class="mode card" data-m="vs"><span class="ico">⚔️</span><b>Versus</b><span>2 players on this phone race for orders</span></button>
+    <button class="mode card hot" data-m="online"><span class="ico">🌐</span><b>Online room</b><span>Create a room code, up to 4 chefs join</span></button>
+  </div>
+  <p class="how">Grab from a crate → chop or cook it → put it on a plate → serve the matching order before its timer runs out.</p>
+</section>
+
+<section id="levels" class="ov cloth" hidden>
+  <header><button class="ghost" data-back="menu">‹ Back</button><h2>Pick a kitchen</h2><span id="lvMode" class="tag"></span></header>
+  <div id="lvGrid" class="grid"></div>
+</section>
+
+<section id="book" class="ov cloth" hidden>
+  <header><button id="bkBack" class="ghost">‹ Back</button><h2 id="bkTitle"></h2><button id="go" class="cta">Start cooking</button></header>
+  <div id="bkGrid" class="grid"></div>
+  <p id="bkHint" class="hint"></p>
+</section>
+
+<section id="online" class="ov cloth" hidden>
+  <header><button class="ghost" data-back="menu">‹ Back</button><h2>Online room</h2></header>
+  <div class="onl">
+    <div class="nm"><label for="onName">Your chef name</label><input id="onName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Chef"></div>
+    <div class="two">
+      <div class="card box"><h3>Host a game</h3><p>Make a room, then send the code or link to up to 3 friends.</p><button id="onCreate" class="cta">Create room</button></div>
+      <div class="card box"><h3>Join a game</h3><label for="onCode">Room code</label><div class="jr"><input id="onCode" maxlength="5" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="ABCDE"><button id="onJoin" class="cta">Join</button></div></div>
+    </div>
+    <p id="onStatus" class="status" role="status"></p>
+  </div>
+</section>
+
+<section id="lobby" class="ov cloth" hidden>
+  <header><button id="lbLeave" class="ghost">‹ Leave</button><h2>Room <span id="lbCode" class="code sel"></span></h2><button id="lbCopy" class="ghost">Copy invite link</button></header>
+  <div class="lb">
+    <div class="card box"><h3>Chefs</h3><ul id="lbPlayers" class="pl"></ul><p id="lbLink" class="small sel"></p></div>
+    <div class="card box"><h3>Game</h3>
+      <div class="seg" id="lbMode"><button data-mode="coop">Co-op</button><button data-mode="vs">Versus</button></div>
+      <div class="kits" id="lbKits"></div>
+      <div class="row2"><button id="lbBook" class="ghost">Recipes</button><button id="lbStart" class="cta">Start cooking</button></div>
+      <p id="lbWait" class="small">Waiting for the host to start…</p>
+    </div>
+  </div>
+  <p id="lbStatus" class="status" role="status"></p>
+</section>
+
+<section id="pause" class="ov dim" hidden>
+  <div class="panel">
+    <h2>Paused</h2>
+    <p id="pNote" class="small"></p>
+    <div class="row">
+      <button id="pRes" class="cta">Resume</button>
+      <button id="pBook" class="ghost">Recipes</button>
+      <button id="pRst" class="ghost">Restart</button>
+      <button id="pSnd" class="ghost">Sound: on</button>
+      <button id="pQuit" class="ghost">Quit to menu</button>
+      <button id="pLv" class="ghost">Kitchens</button>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="ov dim" hidden>
+  <div class="panel">
+    <h2 id="rsTitle"></h2>
+    <div id="rsBody"></div>
+    <div class="row">
+      <button id="rsAgain" class="cta">Play again</button>
+      <button id="rsLv" class="ghost">Kitchens</button>
+    </div>
+  </div>
+</section>
+</div>
+<script src="lib/peerjs.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
