@@ -1141,7 +1141,7 @@ function hostData(link,d){
  if(!G)return;
  const p=G.players.find(q=>q.slot===link.slot);if(!p)return;
  const num=(v,a,b,dflt)=>Number.isFinite(v)?clamp(v,a,b):dflt;
- if(d.t==='in'||d.t==='act'||d.t==='use'){p.x=num(d.x,.3,COLS-.3,p.x);p.y=num(d.y,.3,ROWS-.3,p.y);p.fx=num(d.fx,-1,1,p.fx);p.fy=num(d.fy,-1,1,p.fy);if(d.t==='in'){p.moving=!!d.m;p.dashT=d.d?.2:0;if(p.moving)p.walk+=.05}}
+ if(d.t==='in'||d.t==='act'||d.t==='use'){p.tx=num(d.x,.3,COLS-.3,p.tx);p.ty=num(d.y,.3,ROWS-.3,p.ty);if(d.t!=='in'){p.x=p.tx;p.y=p.ty}p.fx=num(d.fx,-1,1,p.fx);p.fy=num(d.fy,-1,1,p.fy);if(d.t==='in'){p.moving=!!d.m;p.dashT=d.d?.2:0;if(p.moving)p.walk+=.05}}
  if((d.t==='act'||d.t==='use')&&!G.over&&G.count<=0){if(d.t==='act'){p.pressT=.15;grab(p)}else{p.usePress=.15;use(p)}}
 }
 function dropLink(link){
@@ -1256,7 +1256,7 @@ function applySnap(d){
   if(a[11]!=null&&a[11]!==p.ca){if(p.ca!=null&&p.chop){p.chopAnim=.22;chopFx(p.chop)}p.ca=a[11]}if(a[12])p.sprayT=.3;
   if(a[7]!==p.msg||a[8]>p.msgT+.2){p.msg=String(a[7]||'');p.msgT=+a[8]||0}
   if(p.li<0){p.tx=+a[1];p.ty=+a[2];p.fx=+a[3];p.fy=+a[4];p.moving=!!a[9];if(a[10])p.dashT=.15}
-  else if(Math.hypot(p.x-a[1],p.y-a[2])>3){p.x=+a[1];p.y=+a[2]}
+  else if(G.count>0&&Math.hypot(p.x-a[1],p.y-a[2])>1){p.x=+a[1];p.y=+a[2]}
  }
  G.players=G.players.filter(p=>(d.p||[]).some(a=>a[0]===p.slot));
  for(const e of d.ev||[]){
