@@ -336,7 +336,7 @@ const BR=()=>Math.min(40,H*.1);
 function ctl(i){
  const m=Math.max(L.ox,90),R=Math.min(40,m*.34),right=!(G&&G.split&&i===0),cx=right?W-m/2:m/2;
  const gy=G&&G.split?Math.max(L.hud+R*3.2,H*.56):H-R-16,gx=cx+(right?8:-8);
- return{g:{x:gx,y:gy,r:R},c:{x:cx-R*.88,y:gy-R*1.78,r:R*.78},d:{x:cx+R*.95,y:gy-R*1.78,r:R*.66}};
+ return{g:{x:gx,y:gy,r:R},c:{x:cx-R*.88,y:gy-R*1.78,r:R*.78},d:{x:clamp(cx+R*.98,R*.8+4,W-R*.8-4),y:gy-R*1.78,r:R*.8}};
 }
 function tStart(e){
  if(S.screen!=='play'||!G)return;e.preventDefault();
