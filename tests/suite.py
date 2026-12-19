@@ -226,13 +226,46 @@ async def extras(A, slot):
         ok(abs(hx - cx) < .3 and abs(hy - cy) < .3, f'host and joiner agree where the joiner is ({hx:.2f},{hy:.2f}) vs ({cx:.2f},{cy:.2f})')
 
 
-async def fire_tests(lv):
+async def spread_test(lv):
+    """A fire left alone spreads along the counters; put out every flame, then nothing may come back."""
+    print(f'  spreading fire (kitchen {lv})', flush=True)
+    A, slot = C, 1
+    await H.evaluate("()=>{const G=window.__k.G;for(const t of G.tiles){t.fire=0;if(t.t==='counter'&&t.item&&t.item.k!=='ext')t.item=null}}")
+    await converge('spread setup')
+    start = await q(H, "window.__k.G.grid[7][4].i")
+    await H.evaluate(f"()=>window.__k.ignite(T.ti({start}))")
+    await asyncio.sleep(16)
+    n = await q(H, "window.__k.G.tiles.filter(t=>t.fire>0).length")
+    ok(n >= 2, f'fire spread to more tiles ({n})')
+    ext = await q(A, "T.find(t=>t.item&&t.item.k==='ext')[0]")
+    await act(A, f"T.goTo({ext});T.grab()", 'pick extinguisher', f"T.pl({slot}).hold&&T.pl({slot}).hold.k==='ext'")
+    for k in range(60):
+        fires = await q(H, "window.__k.G.tiles.filter(t=>t.fire>0).map(t=>t.i)")
+        if not fires:
+            break
+        f = fires[0]
+        if await q(A, f"!!T.adj(T.ti({f}))"):
+            await A.evaluate(f"()=>{{T.goTo({f});T.use()}}")
+        else:
+            await A.evaluate(f"()=>{{const t=T.ti({f}),G=window.__k.G;for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){{const x=t.x+a,y=t.y+b;if(G.grid[y]&&G.grid[y][x]&&G.grid[y][x].t==='floor'){{T.at(x+.5,y+.5,-a/1.414,-b/1.414);break}}}}T.use()}}")
+        await asyncio.sleep(0.25)
+    await converge('all fires out')
+    ok(await q(H, "window.__k.G.tiles.every(t=>!(t.fire>0))"), f'every spreading flame put out (after {k} sprays)')
+    await asyncio.sleep(15)
+    ok(await q(H, "window.__k.G.tiles.every(t=>!(t.fire>0))"), 'no flame comes back within 15 s')
+    ok(await q(C, "window.__k.G.tiles.every(t=>!(t.fire>0))"), 'joiner sees no flames either')
+    await act(A, f"T.goTo({ext});T.grab()", 'put extinguisher back', f"!T.pl({slot}).hold")
+
+
+async def fire_tests(lv, kind=None):
     """Real fires: burnt food left on the heat catches fire. Put it out, make sure it stays out, clean up."""
     print(f' fire tests (kitchen {lv})', flush=True)
     A, slot = C, 1
     await H.evaluate("()=>{const G=window.__k.G;G.orders=[];for(const t of G.tiles){t.fire=0;if(t.t==='counter'&&t.item&&t.item.k!=='ext')t.item=null}}")
     await converge('fire setup')
-    kind = await q(H, "window.__k.LV.cook[0]")
+    if kind is None:
+        kind = await q(H, "window.__k.LV.cook[0]")
+    print(f'  fire on the {kind}', flush=True)
     stn = await q(H, f"T.find(t=>t.t==='cook'&&t.kind==='{kind}')[0]")
     ing = await q(H, f"Object.keys(window.__k.LV.ings).find(k=>window.__k.LV.ings[k].steps.includes('{kind}'))")
     s_done = await q(H, f"window.__k.LV.ings['{ing}'].steps.length")
@@ -242,8 +275,8 @@ async def fire_tests(lv):
     ext = await q(A, "T.find(t=>t.item&&t.item.k==='ext')[0]")
     await act(A, f"T.goTo({ext});T.grab()", 'pick extinguisher', f"T.pl({slot}).hold&&T.pl({slot}).hold.k==='ext'")
     await act(A, f"T.goTo({stn});T.use();T.use();T.use()", 'spray x3', f"T.ti({stn}).fire===0")
-    await asyncio.sleep(3)
-    ok(await q(H, f"T.ti({stn}).fire===0"), f'{kind} fire stays out for 3 s with the burnt food still there')
+    await asyncio.sleep(15)
+    ok(await q(H, f"T.ti({stn}).fire===0"), f'{kind} fire stays out for 15 s with the burnt food still there')
     ok(await q(C, f"T.ti({stn}).fire===0"), f'joiner also sees the {kind} fire stay out')
     spot = await q(A, "T.free('counter')")
     await act(A, f"T.goTo({spot});T.grab()", 'put extinguisher down', f"!T.pl({slot}).hold")
@@ -258,21 +291,21 @@ async def fire_tests(lv):
         await act(A, f"T.goTo({trash});T.grab()", 'trash burnt food', f"!T.pl({slot}).hold")
     await asyncio.sleep(6)
     ok(await q(H, f"T.ti({stn}).fire===0"), f'no new fire after cleaning the {kind}')
-    # left alone after putting it out: it may relight, but only after a grace period, and can be put out again
+    # fresh burnt food left on the heat starts a new fire, which can be put out again
     await H.evaluate(f"()=>{{const K=window.__k,t=T.ti({stn}),it={{k:'ing',id:'{ing}',s:{s_done},burnt:true}};if(K.MOV['{kind}'])t.item.item=it;else{{t.item=it}}if(K.holderOf(t))K.holderOf(t).bt=0}}")
     await wait_until(H, f"T.ti({stn}).fire>0", 10, 'second fire starts')
     await act(A, f"T.goTo({spot});T.grab()", 'pick extinguisher again', f"T.pl({slot}).hold&&T.pl({slot}).hold.k==='ext'")
     await act(A, f"T.goTo({stn});T.use();T.use();T.use()", 'spray x3 again', f"T.ti({stn}).fire===0")
-    await asyncio.sleep(3)
-    ok(await q(H, f"T.ti({stn}).fire===0"), 'second fire also stays out for 3 s')
+    await asyncio.sleep(12)
+    ok(await q(H, f"T.ti({stn}).fire===0"), 'second fire also stays out for 12 s')
     # spreading fire: two neighbouring tiles burning, both can be put out
     nb = await q(H, f"(()=>{{const t=T.ti({stn});return [[1,0],[-1,0]].map(([a])=>window.__k.G.grid[t.y][t.x+a]).find(n=>n&&n.t!=='floor'&&n.t!=='wall'&&n.t!=='serve').i}})()")
     await H.evaluate(f"()=>{{const K=window.__k;K.ignite(T.ti({nb}))}}")
     await converge('neighbour fire')
     await act(A, f"T.goTo({nb});T.use();T.use();T.use()", 'spray neighbour fire', f"T.ti({nb}).fire===0")
     await act(A, f"T.goTo({stn});T.use();T.use();T.use();T.use()", 'spray original again', f"T.ti({stn}).fire===0")
-    await asyncio.sleep(3)
-    ok(await q(H, f"T.ti({nb}).fire===0&&T.ti({stn}).fire===0"), 'both fires stay out')
+    await asyncio.sleep(10)
+    ok(await q(H, f"T.ti({nb}).fire===0&&T.ti({stn}).fire===0"), 'both fires stay out for 10 s')
     await act(A, f"T.goTo({ext});T.grab()", 'put extinguisher back where it was', f"!T.pl({slot}).hold&&T.ti({ext}).item&&T.ti({ext}).item.k==='ext'")
     if mov:
         await act(A, f"T.goTo({stn});T.grab()", f'lift burnt {kind} again', f"T.pl({slot}).hold&&T.pl({slot}).hold.k==='vessel'")
@@ -342,7 +375,10 @@ async def main():
             if ONLY2 != 'fire':
                 for rid in range(nr):
                     await recipe_flow(C, 1, lv, rid)
-            await fire_tests(lv)
+            for kd in await q(H, "[...new Set(window.__k.LV.cook)]"):
+                await fire_tests(lv, kd)
+            if lv in (0, 4):
+                await spread_test(lv)
             if ONLY2 == 'fire':
                 continue
             if lv == 0:

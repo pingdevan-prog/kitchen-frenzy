@@ -62,7 +62,7 @@ const COLS=15,ROWS=8;
 const PC=[{c:'#3b8cff',d:'#1f5fc2',n:'Blue',skin:'#f6c89f',hair:'#4a2e1f'},{c:'#ff4f8b',d:'#c22a62',n:'Pink',skin:'#c98a5e',hair:'#1d1412'},{c:'#2fc46a',d:'#1d8a49',n:'Green',skin:'#ffdcb8',hair:'#c7782f'},{c:'#ff9a1f',d:'#c46a00',n:'Orange',skin:'#8d5a3b',hair:'#120c0a'}];
 
 /* ================= state ================= */
-const BUILD='9';
+const BUILD='10';
 const S={screen:'menu',mode:'coop',lv:0,muted:false,bookFrom:'levels',online:false};
 let G=null,LV=LEVELS[0],M=modeCfg('coop',2);
 let W=0,H=0,DPR=1,rotated=false;
@@ -281,13 +281,13 @@ function use(p){
 function throwIt(p){G.proj.push({x:p.x+p.fx*.35,y:p.y+p.fy*.35,vx:p.fx,vy:p.fy,item:p.hold,from:p.slot,d:0,max:5,z:.35});p.hold=null;sfx('throw')}
 function spray(p){
  p.sprayT=.35;sfx('spray');
- for(const t of G.tiles){if(!(t.fire>0))continue;const dx=t.x+.5-p.x,dy=t.y+.5-p.y,d=Math.hypot(dx,dy);if(d>2.7)continue;if((dx*p.fx+dy*p.fy)/(d||1)<.5)continue;
-  t.fire=Math.max(0,t.fire-.4);if(t.fire<=0){t.fire=0;t.spread=0;const hd=holderOf(t);if(hd)hd.bt=-6;if(t.item&&t.item.k==='vessel')t.item.bt=-6;float(t.x+.5,t.y,'Out!','#bfe9ff')}}
+ for(const t of G.tiles){if(!(t.fire>0))continue;const dx=t.x+.5-p.x,dy=t.y+.5-p.y,d=Math.hypot(dx,dy);if(d>3)continue;if((dx*p.fx+dy*p.fy)/(d||1)<.35)continue;
+  t.fire=Math.max(0,t.fire-.5);if(t.fire<=0){t.fire=0;t.spread=0;const hd=holderOf(t);if(hd)hd.bt=-6;if(t.item&&t.item.k==='vessel')t.item.bt=-6;float(t.x+.5,t.y,'Out!','#bfe9ff')}}
 }
 function ignite(t){
  if(!t||t.fire>0||t.t==='floor'||t.t==='wall'||t.t==='serve')return;
  t.fire=1;t.spread=0;sfx('fire');
- const h=t.item;if(h){if(h.k==='ing')h.burnt=true;else if(h.k==='vessel'&&h.item)h.item.burnt=true;else if(h.k==='plate')h.items=[]}
+ const h=t.item;if(h){if(h.k==='ing'){h.burnt=true;h.ash=1}else if(h.k==='vessel'&&h.item){h.item.burnt=true;h.item.ash=1}else if(h.k==='plate')h.items=[]}
 }
 function land(t,it){
  if(!t||t.t==='wall'||t.fire>0)return false;
@@ -457,13 +457,13 @@ function update(dt){
   p.chopT+=dt;if(p.chop&&(p.moving||p.chopT>.9||target(p)!==p.chop))p.chop=null;
  }
  for(const t of G.tiles){
-  if(t.fire>0){t.fire=Math.min(1,t.fire+dt*.1);t.spread+=dt;
-   if(t.spread>5){t.spread=0;const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>tileAt(t.x+a,t.y+b)).filter(n=>n&&n.t!=='floor'&&n.t!=='wall'&&n.t!=='serve'&&!(n.fire>0)&&n.side===t.side);if(nb.length)ignite(nb[Math.floor(Math.random()*nb.length)])}
+  if(t.fire>0){t.fire=Math.min(1,t.fire+dt*.06);t.spread+=dt;
+   if(t.spread>7){t.spread=0;const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>tileAt(t.x+a,t.y+b)).filter(n=>n&&n.t!=='floor'&&n.t!=='wall'&&n.t!=='serve'&&!(n.fire>0)&&n.side===t.side);if(nb.length)ignite(nb[Math.floor(Math.random()*nb.length)])}
    continue}
   if(t.t!=='cook')continue;
   const hd=holderOf(t);if(!hd)continue;const it=hd.item;
   if(!it||it.k!=='ing')continue;
-  if(it.burnt){hd.bt+=dt;if(hd.bt>FIRE_T)ignite(t);continue}
+  if(it.burnt){if(!it.ash){hd.bt+=dt;if(hd.bt>FIRE_T)ignite(t)}continue}
   if(nextStep(it)===t.kind){hd.prog+=dt;if(hd.prog>=STA[t.kind].t){it.s++;hd.prog=0;hd.done=.001;sfx('ding')}}
   else if(hd.done>0){hd.done+=dt;if(hd.done>BURN*.45){hd.warn+=dt;if(hd.warn>.45){hd.warn=0;sfx('warn')}}if(hd.done>=BURN){it.burnt=true;hd.done=0;hd.bt=0;sfx('burn')}}
  }
